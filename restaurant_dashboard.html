@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NourishBridge – Restaurant Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav>
+  <div class="nav-logo"><span>🌿</span> NourishBridge</div>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h3 id="sb-name">Restaurant</h3>
+      <p>Food Donor Portal</p>
+    </div>
+    <a href="#donate" class="active">🍱 Donate Food</a>
+    <a href="#mydonations">📋 My Donations</a>
+    <a href="index.html">🏠 Home</a>
+    <a href="#" onclick="logout()" style="margin-top:auto;color:rgba(255,100,100,0.85);">🚪 Logout</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+    <div class="dash-header">
+      <h1>🍱 Restaurant Dashboard</h1>
+      <p id="dash-sub">Post surplus food and track your donations</p>
+    </div>
+
+    <!-- MINI STATS -->
+    <div class="mini-stats" id="mini-stats">
+      <div class="mini-stat"><div class="val" id="stat-total">—</div><div class="lbl">Total Posted</div></div>
+      <div class="mini-stat"><div class="val" id="stat-avail">—</div><div class="lbl">Available</div></div>
+      <div class="mini-stat"><div class="val" id="stat-picked">—</div><div class="lbl">Picked Up</div></div>
+      <div class="mini-stat"><div class="val" id="stat-done">—</div><div class="lbl">Delivered</div></div>
+    </div>
+
+    <!-- DONATE FORM -->
+    <div class="card" id="donate">
+      <h3>Post Surplus Food Donation</h3>
+      <div id="alert-area"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Restaurant Name</label>
+          <input type="text" id="f-restaurant" placeholder="Your restaurant name" />
+        </div>
+        <div class="form-group">
+          <label>Food Item</label>
+          <input type="text" id="f-food" placeholder="e.g. Veg Meals, Bread, Rice" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quantity</label>
+          <input type="text" id="f-quantity" placeholder="e.g. 20 plates, 5 kg" />
+        </div>
+        <div class="form-group">
+          <label>Prepared Time</label>
+          <input type="text" id="f-prepared" placeholder="e.g. 12:00 PM" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pickup Deadline</label>
+          <input type="text" id="f-deadline" placeholder="e.g. 3:00 PM" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="f-phone" placeholder="+91 98440 XXXXX" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Restaurant Address</label>
+        <input type="text" id="f-address" placeholder="Full address" />
+      </div>
+      <button class="btn btn-green" onclick="submitDonation()">🍱 Donate Food</button>
+    </div>
+
+    <!-- MY DONATIONS TABLE -->
+    <div class="card" id="mydonations">
+      <h3>My Donation History</h3>
+      <div id="table-alert"></div>
+      <div class="table-wrap">
+        <table id="donations-table">
+          <thead>
+            <tr>
+              <th>Food Item</th>
+              <th>Quantity</th>
+              <th>Prepared</th>
+              <th>Pickup By</th>
+              <th>Status</th>
+              <th>Accepted By</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="donations-body">
+            <tr><td colspan="7" style="text-align:center;color:var(--gray-600);padding:2rem;">Loading donations...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="script.js"></script>
+<script>
+const user = getSession("user") || {};
+const role = getSession("role");
+
+if (role !== "restaurant") window.location.href = "role_selection.html";
+
+document.getElementById("sb-name").textContent = user.name || "Restaurant";
+document.getElementById("dash-sub").textContent = "Welcome back, " + (user.name || "Restaurant");
+
+if (user.name) document.getElementById("f-restaurant").value = user.name;
+if (user.phone) document.getElementById("f-phone").value = user.phone;
+if (user.address) document.getElementById("f-address").value = user.address;
+
+async function loadDonations() {
+  try {
+    const all = await apiFetch("/donations");
+    const mine = user.name ? all.filter(d => d.restaurant === user.name) : all;
+
+    document.getElementById("stat-total").textContent = mine.length;
+    document.getElementById("stat-avail").textContent = mine.filter(d => d.status === "available").length;
+    document.getElementById("stat-picked").textContent = mine.filter(d => d.status === "picked").length;
+    document.getElementById("stat-done").textContent = mine.filter(d => d.status === "delivered").length;
+
+    const tbody = document.getElementById("donations-body");
+    if (mine.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--gray-600);padding:2rem;">No donations yet. Post your first donation above!</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = mine.map(d => `
+      <tr>
+        <td><strong>${d.food_item}</strong></td>
+        <td>${d.quantity}</td>
+        <td>${d.prepared_time}</td>
+        <td>${d.pickup_deadline}</td>
+        <td>${statusBadge(d.status)}</td>
+        <td>${d.accepted_by || '<span style="color:var(--gray-400)">—</span>'}</td>
+        <td>
+          ${d.status === "picked" ? `<button class="btn btn-green btn-sm" onclick="markDelivered(${d.id})">✅ Mark Delivered</button>` : ""}
+          ${d.status === "available" ? `<button class="btn btn-danger btn-sm" onclick="deleteDonation(${d.id})">🗑 Remove</button>` : ""}
+          ${d.status === "delivered" ? '<span style="color:var(--green);font-size:0.85rem;">✔ Completed</span>' : ""}
+        </td>
+      </tr>
+    `).join("");
+  } catch (e) {
+    document.getElementById("donations-body").innerHTML =
+      '<tr><td colspan="7" style="text-align:center;color:#c62828;padding:1.5rem;">⚠️ Could not load donations. Make sure the backend is running.</td></tr>';
+  }
+}
+
+async function submitDonation() {
+  const body = {
+    restaurant: document.getElementById("f-restaurant").value,
+    food_item: document.getElementById("f-food").value,
+    quantity: document.getElementById("f-quantity").value,
+    prepared_time: document.getElementById("f-prepared").value,
+    pickup_deadline: document.getElementById("f-deadline").value,
+    address: document.getElementById("f-address").value,
+    phone: document.getElementById("f-phone").value
+  };
+
+  for (const [k, v] of Object.entries(body)) {
+    if (!v) { showAlert("alert-area", "Please fill in all fields before submitting.", "warning"); return; }
+  }
+
+  try {
+    await apiFetch("/donations", { method: "POST", body: JSON.stringify(body) });
+    showAlert("alert-area", "✅ Donation posted successfully! Social service centres can now see it.", "success");
+    ["f-food","f-quantity","f-prepared","f-deadline"].forEach(id => document.getElementById(id).value = "");
+    loadDonations();
+  } catch (e) {
+    showAlert("alert-area", "Failed to post donation: " + e.message, "error");
+  }
+}
+
+async function markDelivered(id) {
+  try {
+    await apiFetch(`/donations/${id}/status`, { method: "PUT", body: JSON.stringify({ status: "delivered" }) });
+    showAlert("table-alert", "Marked as delivered!", "success");
+    loadDonations();
+  } catch (e) {
+    showAlert("table-alert", "Error: " + e.message, "error");
+  }
+}
+
+async function deleteDonation(id) {
+  if (!confirm("Remove this donation?")) return;
+  try {
+    await apiFetch(`/donations/${id}`, { method: "DELETE" });
+    loadDonations();
+  } catch (e) {
+    showAlert("table-alert", "Error: " + e.message, "error");
+  }
+}
+
+function logout() {
+  clearSession();
+  window.location.href = "role_selection.html";
+}
+
+loadDonations();
+setInterval(loadDonations, 30000);
+</script>
+</body>
+</html>

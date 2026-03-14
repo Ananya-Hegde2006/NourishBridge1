@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NourishBridge – Centre Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav>
+  <div class="nav-logo"><span>🌿</span> NourishBridge</div>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h3 id="sb-name">Centre</h3>
+      <p>Food Request Portal</p>
+    </div>
+    <a href="#available" class="active">🍱 Available Food</a>
+    <a href="#accepted">✅ Accepted Pickups</a>
+    <a href="index.html">🏠 Home</a>
+    <a href="#" onclick="logout()" style="color:rgba(255,100,100,0.85);">🚪 Logout</a>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-header">
+      <h1>🏠 Centre Dashboard</h1>
+      <p id="dash-sub">Browse and accept food donations near you</p>
+    </div>
+
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="val" id="stat-avail">—</div><div class="lbl">Available Now</div></div>
+      <div class="mini-stat"><div class="val" id="stat-picked">—</div><div class="lbl">Being Picked Up</div></div>
+      <div class="mini-stat"><div class="val" id="stat-done">—</div><div class="lbl">Delivered Today</div></div>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <!-- AVAILABLE DONATIONS -->
+    <div class="card" id="available">
+      <h3>Available Food Donations</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Restaurant</th>
+              <th>Food Item</th>
+              <th>Quantity</th>
+              <th>Prepared</th>
+              <th>Pickup By</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="available-body">
+            <tr><td colspan="7" style="text-align:center;color:var(--gray-600);padding:2rem;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ACCEPTED PICKUPS -->
+    <div class="card" id="accepted">
+      <h3>My Accepted Pickups</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Restaurant</th>
+              <th>Food Item</th>
+              <th>Quantity</th>
+              <th>Address</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th>Map</th>
+            </tr>
+          </thead>
+          <tbody id="accepted-body">
+            <tr><td colspan="7" style="text-align:center;color:var(--gray-600);padding:2rem;">No accepted pickups yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- PICKUP MODAL -->
+<div class="modal-overlay hidden" id="pickup-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3>🎉 Pickup Confirmed!</h3>
+    <div class="alert alert-success">✅ Pickup confirmed. Please contact the driver and proceed to the location.</div>
+    <div class="pickup-info" id="modal-info"></div>
+    <a id="modal-map-link" href="#" target="_blank" class="btn btn-green btn-full mt-2">📍 Open in Google Maps</a>
+    <button class="btn btn-outline btn-full mt-1" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+const user = getSession("user") || {};
+const role = getSession("role");
+
+if (role !== "centre") window.location.href = "role_selection.html";
+
+document.getElementById("sb-name").textContent = user.name || "Centre";
+document.getElementById("dash-sub").textContent = "Welcome, " + (user.name || "Centre");
+
+async function loadDonations() {
+  try {
+    const all = await apiFetch("/donations");
+    const available = all.filter(d => d.status === "available");
+    const myPickups = user.name ? all.filter(d => d.accepted_by === user.name) : [];
+
+    document.getElementById("stat-avail").textContent = available.length;
+    document.getElementById("stat-picked").textContent = all.filter(d => d.status === "picked").length;
+    document.getElementById("stat-done").textContent = all.filter(d => d.status === "delivered").length;
+
+    // Available table
+    const ab = document.getElementById("available-body");
+    if (available.length === 0) {
+      ab.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--gray-600);padding:2rem;">No donations available right now. Check back soon!</td></tr>';
+    } else {
+      ab.innerHTML = available.map(d => `
+        <tr>
+          <td><strong>${d.restaurant}</strong></td>
+          <td>${d.food_item}</td>
+          <td>${d.quantity}</td>
+          <td>${d.prepared_time}</td>
+          <td>${d.pickup_deadline}</td>
+          <td>${statusBadge(d.status)}</td>
+          <td><button class="btn btn-orange btn-sm" onclick="acceptPickup(${d.id})">Accept Pickup</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // Accepted table
+    const accb = document.getElementById("accepted-body");
+    if (myPickups.length === 0) {
+      accb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--gray-600);padding:2rem;">No pickups accepted yet.</td></tr>';
+    } else {
+      accb.innerHTML = myPickups.map(d => `
+        <tr>
+          <td><strong>${d.restaurant}</strong></td>
+          <td>${d.food_item}</td>
+          <td>${d.quantity}</td>
+          <td style="font-size:0.82rem">${d.address}</td>
+          <td>${d.phone}</td>
+          <td>${statusBadge(d.status)}</td>
+          <td><a href="${d.maps_link}" target="_blank" class="btn btn-green btn-sm">📍 Map</a></td>
+        </tr>
+      `).join("");
+    }
+  } catch (e) {
+    document.getElementById("available-body").innerHTML =
+      '<tr><td colspan="7" style="text-align:center;color:#c62828;padding:1.5rem;">⚠️ Could not load donations. Make sure the backend is running.</td></tr>';
+  }
+}
+
+async function acceptPickup(id) {
+  if (!user.name) {
+    showAlert("alert-area", "Session error. Please log in again.", "error");
+    return;
+  }
+  try {
+    const res = await apiFetch(`/donations/${id}/accept`, {
+      method: "PUT",
+      body: JSON.stringify({ centre_name: user.name })
+    });
+    const d = res.donation;
+    document.getElementById("modal-info").innerHTML = `
+      <p><strong>Restaurant:</strong> ${d.restaurant}</p>
+      <p><strong>Food:</strong> ${d.food_item} (${d.quantity})</p>
+      <p><strong>Address:</strong> ${d.address}</p>
+      <p><strong>Contact:</strong> ${res.restaurant_phone}</p>
+      <p><strong>Pickup By:</strong> ${d.pickup_deadline}</p>
+    `;
+    document.getElementById("modal-map-link").href = res.maps_link;
+    document.getElementById("pickup-modal").classList.remove("hidden");
+    loadDonations();
+  } catch (e) {
+    showAlert("alert-area", "Could not accept pickup: " + e.message, "error");
+  }
+}
+
+function closeModal() {
+  document.getElementById("pickup-modal").classList.add("hidden");
+}
+
+function logout() {
+  clearSession();
+  window.location.href = "role_selection.html";
+}
+
+loadDonations();
+setInterval(loadDonations, 30000);
+</script>
+</body>
+</html>

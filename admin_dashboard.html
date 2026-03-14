@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NourishBridge – Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav>
+  <div class="nav-logo"><span>🌿</span> NourishBridge</div>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="role_selection.html">Portal</a>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h3>🛡️ Admin</h3>
+      <p>NourishBridge Mediator</p>
+    </div>
+    <a href="#overview" class="active">📊 Overview</a>
+    <a href="#all-donations">📋 All Donations</a>
+    <a href="#restaurants">🍽️ Restaurants</a>
+    <a href="#centres">🏠 Centres</a>
+    <a href="index.html">🏠 Home</a>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-header">
+      <h1>🛡️ Admin Dashboard</h1>
+      <p>NourishBridge platform overview – Manipal / Mangalore region</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="mini-stats" id="overview">
+      <div class="mini-stat"><div class="val" id="s-meals">—</div><div class="lbl">Meals Served</div></div>
+      <div class="mini-stat"><div class="val" id="s-food">—</div><div class="lbl">Food Rescued (kg)</div></div>
+      <div class="mini-stat"><div class="val" id="s-centres">—</div><div class="lbl">Centres Active</div></div>
+      <div class="mini-stat"><div class="val" id="s-total">—</div><div class="lbl">Total Donations</div></div>
+      <div class="mini-stat"><div class="val" id="s-avail">—</div><div class="lbl">Available</div></div>
+      <div class="mini-stat"><div class="val" id="s-del">—</div><div class="lbl">Delivered</div></div>
+    </div>
+
+    <div id="alert-area"></div>
+
+    <!-- ALL DONATIONS -->
+    <div class="card" id="all-donations">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:0.6rem;border-bottom:1.5px solid var(--gray-100);">
+        <h3 style="margin:0;border:none;padding:0;">All Donations</h3>
+        <div style="display:flex;gap:0.5rem;">
+          <select id="filter-status" onchange="loadAll()" style="padding:0.3rem 0.6rem;border-radius:6px;border:1px solid var(--gray-200);font-size:0.85rem;">
+            <option value="">All Statuses</option>
+            <option value="available">Available</option>
+            <option value="picked">Picked</option>
+            <option value="delivered">Delivered</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Restaurant</th>
+              <th>Food Item</th>
+              <th>Qty</th>
+              <th>Pickup By</th>
+              <th>Accepted By</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="all-body">
+            <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--gray-600);">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RESTAURANTS LIST -->
+    <div class="card" id="restaurants">
+      <h3>Registered Restaurants</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr>
+          </thead>
+          <tbody id="rest-body">
+            <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--gray-600);">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CENTRES LIST -->
+    <div class="card" id="centres">
+      <h3>Registered Centres</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Location</th></tr>
+          </thead>
+          <tbody id="centre-body">
+            <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--gray-600);">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="script.js"></script>
+<script>
+async function loadStats() {
+  try {
+    const s = await apiFetch("/stats");
+    document.getElementById("s-meals").textContent = s.meals_served.toLocaleString();
+    document.getElementById("s-food").textContent = s.food_rescued_kg;
+    document.getElementById("s-centres").textContent = s.centres_supported;
+    document.getElementById("s-total").textContent = s.total_donations;
+    document.getElementById("s-avail").textContent = s.available;
+    document.getElementById("s-del").textContent = s.delivered;
+  } catch (e) {}
+}
+
+async function loadAll() {
+  const status = document.getElementById("filter-status").value;
+  const url = status ? `/donations?status=${status}` : "/donations";
+  try {
+    const donations = await apiFetch(url);
+    const tbody = document.getElementById("all-body");
+    if (donations.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--gray-600);">No donations found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = donations.map(d => `
+      <tr>
+        <td style="color:var(--gray-400);font-size:0.82rem;">${d.id}</td>
+        <td><strong>${d.restaurant}</strong></td>
+        <td>${d.food_item}</td>
+        <td>${d.quantity}</td>
+        <td>${d.pickup_deadline}</td>
+        <td>${d.accepted_by || '<span style="color:var(--gray-400)">—</span>'}</td>
+        <td>${statusBadge(d.status)}</td>
+        <td style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+          ${d.status !== "delivered" ? `<button class="btn btn-green btn-sm" onclick="setStatus(${d.id},'delivered')">✅ Done</button>` : ""}
+          ${d.status === "picked" ? `<button class="btn btn-outline btn-sm" onclick="setStatus(${d.id},'available')">↩ Reset</button>` : ""}
+          <button class="btn btn-danger btn-sm" onclick="del(${d.id})">🗑</button>
+        </td>
+      </tr>
+    `).join("");
+  } catch (e) {
+    document.getElementById("all-body").innerHTML =
+      `<tr><td colspan="8" style="text-align:center;color:#c62828;padding:1.5rem;">⚠️ Backend not running. Start with: uvicorn main:app --reload</td></tr>`;
+  }
+}
+
+async function setStatus(id, status) {
+  try {
+    await apiFetch(`/donations/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) });
+    loadAll(); loadStats();
+  } catch (e) { showAlert("alert-area", "Error: " + e.message, "error"); }
+}
+
+async function del(id) {
+  if (!confirm("Delete this donation record?")) return;
+  try {
+    await apiFetch(`/donations/${id}`, { method: "DELETE" });
+    loadAll(); loadStats();
+  } catch (e) { showAlert("alert-area", "Error: " + e.message, "error"); }
+}
+
+async function loadRestaurants() {
+  try {
+    const list = await apiFetch("/restaurants");
+    document.getElementById("rest-body").innerHTML = list.map(r => `
+      <tr>
+        <td><strong>${r.name}</strong></td>
+        <td style="font-size:0.85rem;">${r.email}</td>
+        <td>${r.phone}</td>
+        <td style="font-size:0.85rem;">${r.address}</td>
+      </tr>
+    `).join("");
+  } catch (e) {}
+}
+
+async function loadCentres() {
+  try {
+    const list = await apiFetch("/centres");
+    document.getElementById("centre-body").innerHTML = list.map(c => `
+      <tr>
+        <td><strong>${c.name}</strong></td>
+        <td style="font-size:0.85rem;">${c.email}</td>
+        <td>${c.phone}</td>
+        <td>${c.location}</td>
+      </tr>
+    `).join("");
+  } catch (e) {}
+}
+
+loadStats();
+loadAll();
+loadRestaurants();
+loadCentres();
+setInterval(() => { loadStats(); loadAll(); }, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "donations": [
+    {
+      "id": 1,
+      "restaurant": "Sai Palace",
+      "food_item": "Veg Meals",
+      "quantity": "20 plates",
+      "prepared_time": "12:00 PM",
+      "pickup_deadline": "3:00 PM",
+      "address": "Manipal, Udupi District, Karnataka",
+      "phone": "+91 98440 11111",
+      "status": "available",
+      "maps_link": "https://maps.google.com/?q=Sai+Palace+Manipal",
+      "accepted_by": null,
+      "timestamp": "2025-03-14T10:00:00"
+    },
+    {
+      "id": 2,
+      "restaurant": "Girimanjas",
+      "food_item": "Rice and Curry",
+      "quantity": "15 plates",
+      "prepared_time": "1:00 PM",
+      "pickup_deadline": "4:00 PM",
+      "address": "Mangalore, Dakshina Kannada, Karnataka",
+      "phone": "+91 98440 22222",
+      "status": "available",
+      "maps_link": "https://maps.google.com/?q=Girimanjas+Mangalore",
+      "accepted_by": null,
+      "timestamp": "2025-03-14T11:00:00"
+    },
+    {
+      "id": 3,
+      "restaurant": "City Bakery",
+      "food_item": "Bread and Pastries",
+      "quantity": "30 pieces",
+      "prepared_time": "9:00 AM",
+      "pickup_deadline": "2:00 PM",
+      "address": "Manipal, Udupi District, Karnataka",
+      "phone": "+91 98440 33333",
+      "status": "picked",
+      "maps_link": "https://maps.google.com/?q=City+Bakery+Manipal",
+      "accepted_by": "Riya Foundation",
+      "timestamp": "2025-03-14T08:00:00"
+    }
+  ],
+  "restaurants": [
+    {"name": "Sai Palace", "email": "saipalace@email.com", "phone": "+91 98440 11111", "address": "Manipal, Udupi District, Karnataka", "maps_link": "https://maps.google.com/?q=Sai+Palace+Manipal"},
+    {"name": "Girimanjas", "email": "girimanjas@email.com", "phone": "+91 98440 22222", "address": "Mangalore, Dakshina Kannada, Karnataka", "maps_link": "https://maps.google.com/?q=Girimanjas+Mangalore"},
+    {"name": "City Bakery", "email": "citybakery@email.com", "phone": "+91 98440 33333", "address": "Manipal, Udupi District, Karnataka", "maps_link": "https://maps.google.com/?q=City+Bakery+Manipal"}
+  ],
+  "centres": [
+    {"name": "Inchara Foundation", "email": "inchara@email.com", "phone": "+91 98441 11111", "location": "Manipal, Karnataka"},
+    {"name": "Riya Foundation", "email": "riya@email.com", "phone": "+91 98441 22222", "location": "Udupi, Karnataka"},
+    {"name": "C.O.D.P NGO Mangalore", "email": "codp@email.com", "phone": "+91 98441 33333", "location": "Mangalore, Karnataka"}
+  ],
+  "stats": {
+    "meals_served": 1250,
+    "food_rescued_kg": 380,
+    "centres_supported": 3
+  }
+}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login – NourishBridge</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="brand">🌿 NourishBridge</div>
+    <p class="subtitle">Admin Portal</p>
+    <div id="alertBox"></div>
+    <div class="form-group">
+      <label>Admin Email</label>
+      <input type="email" id="email" placeholder="admin@nourishbridge.org" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="••••••••" />
+    </div>
+    <p class="form-hint" style="margin-bottom:1rem;">Demo: <code>admin@nourishbridge.org</code> / <code>admin123</code></p>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Login as Admin →</button>
+    <div class="back-link"><a href="role_selection.html">← Change role</a></div>
+  </div>
+</div>
+<script>
+const API = 'http://localhost:8000';
+async function doLogin() {
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const box = document.getElementById('alertBox');
+  try {
+    const res = await fetch(`${API}/login/admin`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    if (res.ok) {
+      sessionStorage.setItem('admin', '1');
+      window.location.href = 'admin_dashboard.html';
+    } else {
+      box.innerHTML = '<div class="alert alert-error">Invalid admin credentials.</div>';
+    }
+  } catch {
+    if (email === 'admin@nourishbridge.org' && password === 'admin123') {
+      sessionStorage.setItem('admin', '1');
+      window.location.href = 'admin_dashboard.html';
+    } else {
+      box.innerHTML = '<div class="alert alert-error">Invalid credentials. (Backend offline – use demo creds)</div>';
+    }
+  }
+}
+</script>
+</body>
+</html>
